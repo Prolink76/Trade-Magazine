@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дневник трейдера</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --bg2: #151618;
+    --bg3: #1c1d20;
+    --bg4: #242527;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e6e0;
+    --text2: #8a8880;
+    --text3: #5a5856;
+    --green: #2ecc8a;
+    --green-dim: rgba(46,204,138,0.12);
+    --red: #e05a3a;
+    --red-dim: rgba(224,90,58,0.12);
+    --blue: #5b9cf6;
+    --blue-dim: rgba(91,156,246,0.12);
+    --amber: #f0a040;
+    --amber-dim: rgba(240,160,64,0.12);
+    --font-main: 'Syne', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-main);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .sidebar-logo h1 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .sidebar-logo p {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--text); border-left-color: var(--green); background: rgba(46,204,138,0.06); }
+  .nav-item i { font-size: 16px; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-bottom p { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    padding: 32px 36px;
+    max-width: 1100px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .page-header h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.4px;
+  }
+
+  .page-header p {
+    font-size: 13px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    margin-top: 3px;
+  }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--border));
+  }
+
+  .metric-card.green { --accent: var(--green); }
+  .metric-card.red { --accent: var(--red); }
+  .metric-card.blue { --accent: var(--blue); }
+  .metric-card.amber { --accent: var(--amber); }
+
+  .metric-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: var(--font-mono);
+    letter-spacing: -1px;
+  }
+
+  .metric-value.pos { color: var(--green); }
+  .metric-value.neg { color: var(--red); }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  /* CHART CARDS */
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+
+  .chart-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .chart-card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chart-card-title i { color: var(--text3); }
+
+  /* GRIDS */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  /* FORM */
+  .form-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+
+  .form-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-card-title i { color: var(--green); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .form-group label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--border2);
+  }
+
+  .form-group select option { background: var(--bg3); }
+
+  .form-group textarea {
+    resize: vertical;
+    min-height: 72px;
+    font-family: var(--font-main);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--font-main);
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: #0a1f15;
+  }
+
+  .btn-primary:hover { opacity: 0.88; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid rgba(224,90,58,0.2);
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .btn-danger:hover { background: var(--red-dim); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .td-mono { font-family: var(--font-mono); font-size: 12px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+  }
+
+  .badge-long { background: rgba(46,204,138,0.12); color: var(--green); border: 1px solid rgba(46,204,138,0.2); }
+  .badge-short { background: rgba(224,90,58,0.12); color: var(--red); border: 1px solid rgba(224,90,58,0.2); }
+  .badge-win { background: rgba(46,204,138,0.12); color: var(--green); }
+  .badge-loss { background: rgba(224,90,58,0.12); color: var(--red); }
+  .badge-open { background: rgba(91,156,246,0.12); color: var(--blue); }
+
+  .pnl-pos { color: var(--green); font-family: var(--font-mono); font-weight: 500; }
+  .pnl-neg { color: var(--red); font-family: var(--font-mono); font-weight: 500; }
+
+  /* PNL PREVIEW */
+  .pnl-preview {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    gap: 24px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  .pnl-preview span strong { font-size: 14px; }
+
+  /* NOTES */
+  .note-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 14px;
+  }
+
+  .note-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .note-date {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .note-mood {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--bg3);
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+
+  .note-section {
+    margin-bottom: 12px;
+  }
+
+  .note-section-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+  }
+
+  .note-section-text {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  .note-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+  .tag {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 3px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    color: var(--text3);
+  }
+
+  /* STATS */
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .stat-row:last-child { border-bottom: none; }
+  .stat-name { color: var(--text2); }
+  .stat-val { font-family: var(--font-mono); color: var(--text); font-weight: 500; }
+
+  /* HEATMAP */
+  .heatmap-header { display: flex; gap: 3px; padding-left: 32px; margin-bottom: 4px; }
+  .heatmap-col { flex: 1; font-size: 10px; color: var(--text3); font-family: var(--font-mono); text-align: center; }
+  .heatmap-row-wrap { display: flex; gap: 3px; align-items: center; margin-bottom: 3px; }
+  .heatmap-day { font-size: 10px; color: var(--text3); font-family: var(--font-mono); width: 28px; text-align: right; flex-shrink: 0; }
+  .heatmap-cell { flex: 1; height: 24px; border-radius: 3px; }
+
+  /* AI TIP */
+  .ai-tip {
+    background: rgba(46,204,138,0.05);
+    border: 1px solid rgba(46,204,138,0.15);
+    border-left: 3px solid var(--green);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text2);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 4px;
+  }
+
+  .ai-tip i { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .filter-bar label { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+
+  .filter-bar input,
+  .filter-bar select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    outline: none;
+  }
+
+  .filter-bar select option { background: var(--bg2); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  .empty i { font-size: 32px; display: block; margin-bottom: 10px; color: var(--text3); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 99px; }
+
+  /* TICKER */
+  .ticker {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .actions-cell { display: flex; gap: 6px; }
+
+
+
+  /* EMOTION SELECTOR */
+  .emotion-grid { display:flex; gap:8px; flex-wrap:wrap; }
+  .emotion-btn {
+    padding:6px 14px; border-radius:99px; font-size:12px; font-weight:500;
+    border:1px solid var(--border); background:var(--bg3); color:var(--text2);
+    cursor:pointer; transition:all 0.15s; user-select:none;
+  }
+  .emotion-btn.active { border-color:var(--amber); background:var(--amber-dim); color:var(--amber); }
+
+  /* CHECKLIST */
+  .checklist-item {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; color:var(--text2);
+  }
+  .checklist-item:last-child { border-bottom:none; }
+  .checklist-item input[type=checkbox] { width:16px; height:16px; accent-color:var(--green); cursor:pointer; flex-shrink:0; }
+  .checklist-item.checked { color:var(--text); }
+  .checklist-blocked {
+    background:var(--red-dim); border:1px solid rgba(224,90,58,0.3);
+    border-radius:var(--radius); padding:10px 14px;
+    font-size:13px; color:var(--red); display:none; margin-top:10px;
+  }
+
+  /* RISK PANEL */
+  .risk-panel {
+    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius);
+    padding:12px 16px; display:flex; gap:20px; flex-wrap:wrap; font-size:13px;
+    font-family:var(--font-mono); margin-top:8px;
+  }
+  .risk-panel span { color:var(--text2); }
+  .risk-panel strong { color:var(--text); }
+  .risk-panel .warn { color:var(--red); }
+  .risk-panel .ok   { color:var(--green); }
+
+  /* STREAK BADGE */
+  .streak-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 12px; border-radius:99px; font-size:12px; font-weight:500;
+    font-family:var(--font-mono);
+  }
+  .streak-win  { background:rgba(46,204,138,0.12); color:var(--green); border:1px solid rgba(46,204,138,0.2); }
+  .streak-loss { background:rgba(224,90,58,0.12);  color:var(--red);   border:1px solid rgba(224,90,58,0.2); }
+  .streak-neu  { background:var(--bg3); color:var(--text3); border:1px solid var(--border); }
+
+  /* DAY PLAN */
+  .plan-card {
+    background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:20px 24px; margin-bottom:14px;
+  }
+  .plan-card-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .plan-card-title i { color:var(--blue); }
+
+  /* EXPECTANCY */
+  .expect-value { font-size:28px; font-weight:600; font-family:var(--font-mono); letter-spacing:-1px; }
+
+  /* HOUR HEATMAP */
+  .hour-cell {
+    flex:1; min-width:32px; height:44px; border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; font-family:var(--font-mono); color:var(--text3); cursor:default;
+    border:1px solid var(--border);
+  }
+
+  /* TRADE MODAL */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-ticker {
+    font-size: 24px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 20px;
+    padding: 4px;
+    line-height: 1;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .modal-field {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+
+  .modal-field-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+  }
+
+  .modal-field-value {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    font-family: var(--font-mono);
+  }
+
+  .modal-field-value.pos { color: var(--green); }
+  .modal-field-value.neg { color: var(--red); }
+
+  .modal-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .modal-section-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+  }
+
+  .modal-section-text {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+  /* TOOLTIPS */
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .tooltip-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .tooltip-icon {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    font-size: 9px;
+    font-family: var(--font-mono);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    font-style: normal;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  .tooltip-box {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c1d20;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+    width: 230px;
+    z-index: 100;
+    font-family: var(--font-main);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+
+  .tooltip-box::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--border2);
+  }
+
+  .tooltip-wrap:hover .tooltip-box { display: block; }
+
+  /* SL/TP MODE SWITCHER */
+  .sl-mode-bar {
+    display: flex;
+    gap: 0;
+    background: var(--bg4);
+    border-radius: 6px;
+    padding: 2px;
+    margin-bottom: 10px;
+    width: fit-content;
+  }
+
+  .sl-mode-btn {
+    padding: 5px 12px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+
+  .sl-mode-btn.active {
+    background: var(--bg2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* EXPORT IMPORT */
+  .data-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  input[type="file"] { display: none; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .sidebar { width: 56px; }
+    .sidebar-logo, .nav-item span, .sidebar-bottom { display: none; }
+    .nav-item { justify-content: center; padding: 12px; }
+    .main { margin-left: 56px; padding: 20px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <h1><i class="ti ti-chart-candle" style="vertical-align:-2px;margin-right:6px;color:#2ecc8a;"></i>TradeLog</h1>
+      <p id="sb-date"></p>
+    </div>
+
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <i class="ti ti-layout-dashboard"></i><span>Обзор</span>
+    </div>
+    <div class="nav-item" onclick="showPage('add')">
+      <i class="ti ti-plus-circle"></i><span>+ Сделка</span>
+    </div>
+    <div class="nav-item" onclick="showPage('trades')">
+      <i class="ti ti-list"></i><span>Журнал</span>
+    </div>
+    <div class="nav-item" onclick="showPage('notes')">
+      <i class="ti ti-notebook"></i><span>Дневник</span>
+    </div>
+    <div class="nav-item" onclick="showPage('stats')">
+      <i class="ti ti-chart-bar"></i><span>Статистика</span>
+    </div>
+    <div class="nav-item" onclick="showPage('plan')">
+      <i class="ti ti-calendar-event"></i><span>План дня</span>
+    </div>
+    <div class="nav-item" onclick="showPage('psych')">
+      <i class="ti ti-brain"></i><span>Психология</span>
+    </div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <i class="ti ti-settings"></i><span>Данные</span>
+    </div>
+
+    <div class="sidebar-bottom">
+      <p id="sb-total"></p>
+      <p style="margin-top:3px;" id="sb-trades"></p>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2>Обзор</h2>
+          <p id="dash-date"></p>
+        </div>
+        <button class="btn btn-primary" onclick="showPage('add')"><i class="ti ti-plus"></i> Новая сделка</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card green">
+          <div class="metric-label">P&L сегодня</div>
+          <div class="metric-value" id="m-today">$0.00</div>
+          <div class="metric-sub" id="m-today-sub">0 сделок</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-label">P&L всего</div>
+          <div class="metric-value" id="m-total">$0.00</div>
+          <div class="metric-sub" id="m-total-sub">с начала</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-label">Win rate</div>
+          <div class="metric-value" id="m-wr">—</div>
+          <div class="metric-sub" id="m-wr-sub">закрытых сделок</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Profit factor</div>
+          <div class="metric-value" id="m-pf">—</div>
+          <div class="metric-sub">валовой P/L</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-card-title"><i class="ti ti-trending-up"></i> Кривая капитала</div>
+        </div>
+        <div style="position:relative;height:220px;">
+          <canvas id="equityChart" role="img" aria-label="Кривая капитала">Нет данных</canvas>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="chart-card" style="margin-bottom:0">
+          <div class="chart-card-header">
+            <div class="chart-card-title"><i class="ti ti-calendar-week"></i> Активность</div>
+          </div>
+          <div class="heatmap-header" id="hm-header"></div>
+          <div id="hm-body"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:10px;color:var(--text3);font-family:var(--font-mono);">
+            <span>Меньше</span>
+            <span style="width:14px;height:14px;border-radius:2px;background:rgba(46,204,138,0.15);display:inline-block;"></span>
+            <span style="width:14px;height:14px;border-radius:2px;background:rgba(46,204,138,0.45);display:inline-block;"></span>
+            <span style="width:14px;height:14px;border-radius:2px;background:#2ecc8a;display:inline-block;"></span>
+            <span>Больше</span>
+          </div>
+        </div>
+
+        <div class="chart-card" style="margin-bottom:0">
+          <div class="chart-card-header">
+            <div class="chart-card-title"><i class="ti ti-pie-chart"></i> Long vs Short</div>
+          </div>
+          <div style="position:relative;height:180px;">
+            <canvas id="dirChart" role="img" aria-label="Направления сделок">Нет данных</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div id="ai-tip-block" style="margin-top:20px;"></div>
+    </div>
+
+    <!-- ADD TRADE -->
+    <div class="page" id="page-add">
+      <div class="page-header">
+        <div><h2>Новая сделка</h2><p>Заполните параметры позиции</p></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title" id="form-card-title"><i class="ti ti-plus-circle"></i> Параметры сделки</div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label">
+              Тикер / Инструмент
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Символ актива. Примеры: AAPL (акция), BTC (крипто), EURUSD (форекс), SiH5 (фьючерс), XAUUSD (золото CFD).</span>
+              </span>
+            </label>
+            <input type="text" id="f-sym" placeholder="AAPL, BTC, EURUSD..." style="text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Направление
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Long — покупка с расчётом на рост. Short — продажа с расчётом на падение (в том числе без покрытия).</span>
+              </span>
+            </label>
+            <select id="f-dir" onchange="calcPreview()">
+              <option value="Long">Long (покупка)</option>
+              <option value="Short">Short (продажа)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Дата открытия
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Дата открытия позиции. Используется для кривой капитала и анализа по дням недели.</span>
+              </span>
+            </label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Стратегия
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Сетап или стратегия входа. Помогает анализировать, какие стратегии дают лучший результат.</span>
+              </span>
+            </label>
+            <select id="f-strat">
+              <option value="Моментум">Моментум</option>
+              <option value="Пробой">Пробой уровня</option>
+              <option value="Откат">Откат / Pullback</option>
+              <option value="Скальпинг">Скальпинг</option>
+              <option value="Свинг">Свинг-трейдинг</option>
+              <option value="Паттерн">Паттерн</option>
+              <option value="Новость">По новости</option>
+              <option value="Другая">Другая</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label">
+              Цена входа ($)
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Цена одной единицы актива при открытии. Для акций — цена акции, для крипто — цена монеты в USD, для форекс — котировка пары.</span>
+              </span>
+            </label>
+            <input type="number" id="f-entry" placeholder="0.00" step="0.01" oninput="onEntryInput()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Цена выхода ($)
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Цена закрытия позиции. Оставьте пустым, если сделка ещё открыта — P&L не будет рассчитан.</span>
+              </span>
+            </label>
+            <input type="number" id="f-exit" placeholder="Оставьте пустым если открыта" step="0.01" oninput="calcPreview()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Сумма позиции ($)
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Сколько денег вложено в позицию. Например: $5000. Количество единиц актива рассчитается автоматически из суммы и цены входа. P&L также будет рассчитан на основе этой суммы.</span>
+              </span>
+            </label>
+            <input type="number" id="f-volume" placeholder="например 5000" step="0.01" oninput="calcPreview()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Комиссия ($)
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box">Суммарная комиссия брокера за открытие и закрытие позиции. Вычитается из P&L.</span>
+              </span>
+            </label>
+            <input type="number" id="f-comm" placeholder="0.00" step="0.01" oninput="calcPreview()">
+          </div>
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;">Режим SL / TP</span>
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Выберите, как вы хотите указывать уровни стоп-лосса и тейк-профита:
+• Цена уровня — полная цена (напр. SL = 72000 при входе 73000)
+• Пункты от входа — отступ в единицах цены (напр. SL = 1000 означает минус 1000 от входа)
+• Процент от входа — процентный отступ (напр. SL = 1.5 означает −1.5% от входа)</span>
+            </span>
+            <div class="sl-mode-bar">
+              <button class="sl-mode-btn active" id="slm-price" onclick="setSLMode('price')">Цена уровня</button>
+              <button class="sl-mode-btn" id="slm-points" onclick="setSLMode('points')">Пункты</button>
+              <button class="sl-mode-btn" id="slm-pct" onclick="setSLMode('pct')">Процент %</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2" style="margin-bottom:8px;">
+          <div class="form-group">
+            <label class="field-label">
+              Stop-loss <span id="sl-unit-label" style="color:var(--text3);">($)</span>
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box" id="sl-tooltip">Уровень стоп-лосса — цена, при достижении которой вы закрываете сделку с убытком. Введите полную цену уровня (напр. 72000 при входе 73000).</span>
+              </span>
+            </label>
+            <input type="number" id="f-sl" placeholder="0.00" step="0.01" oninput="calcPreview()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">
+              Take-profit <span id="tp-unit-label" style="color:var(--text3);">($)</span>
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-box" id="tp-tooltip">Уровень тейк-профита — цена, при достижении которой вы фиксируете прибыль. Введите полную цену уровня (напр. 75000 при входе 73000).</span>
+              </span>
+            </label>
+            <input type="number" id="f-tp" placeholder="0.00" step="0.01" oninput="calcPreview()">
+          </div>
+        </div>
+
+        <div id="pnl-preview" style="display:none;" class="pnl-preview">
+          <span>P&L: <strong id="pv-pnl">—</strong></span>
+          <span>% изм: <strong id="pv-pct">—</strong></span>
+          <span>R:R: <strong id="pv-rr">—</strong></span>
+          <span>Риск $: <strong id="pv-risk">—</strong></span>
+        </div>
+        <div id="risk-panel" style="display:none;" class="risk-panel">
+          <span>Депозит: <strong id="rp-deposit">—</strong></span>
+          <span>Риск от депозита: <strong id="rp-riskpct">—</strong></span>
+          <span>Рекомендуемый объём: <strong id="rp-recvol">—</strong></span>
+          <span id="rp-warn"></span>
+        </div>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label class="field-label">
+            Обоснование входа
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Опишите, почему вы вошли в эту сделку. Какой сигнал увидели? Какой паттерн? Это помогает анализировать качество ваших решений.</span>
+            </span>
+          </label>
+          <textarea id="f-reason" placeholder="Почему вошёл? Какой сигнал? Что увидел на графике?"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label class="field-label">
+            Заметки по управлению позицией
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Как вы управляли позицией после входа? Передвигали стоп? Доливались? Вышли раньше времени? Что сделали правильно или неправильно?</span>
+            </span>
+          </label>
+          <textarea id="f-note" placeholder="Как управлял позицией? Что сделал правильно / неправильно?"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label class="field-label">
+            Теги
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Ключевые слова через запятую для поиска и группировки сделок.</span>
+            </span>
+          </label>
+          <input type="text" id="f-tags" placeholder="тренд, пробой, новость...">
+        </div>
+
+        <!-- EMOTION -->
+        <div class="form-group" style="margin-top:14px;">
+          <label class="field-label" style="margin-bottom:8px;">
+            Эмоциональное состояние при входе
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Как вы себя чувствовали когда входили? Используется для анализа корреляции эмоций и результатов торговли.</span>
+            </span>
+          </label>
+          <div class="emotion-grid" id="emotion-grid">
+            <button type="button" class="emotion-btn" data-emotion="Спокойный" onclick="selectEmotion(this)">😌 Спокойный</button>
+            <button type="button" class="emotion-btn" data-emotion="Уверенный" onclick="selectEmotion(this)">😎 Уверенный</button>
+            <button type="button" class="emotion-btn" data-emotion="FOMO" onclick="selectEmotion(this)">🔥 FOMO</button>
+            <button type="button" class="emotion-btn" data-emotion="Страх" onclick="selectEmotion(this)">😰 Страх</button>
+            <button type="button" class="emotion-btn" data-emotion="Жадность" onclick="selectEmotion(this)">🤑 Жадность</button>
+            <button type="button" class="emotion-btn" data-emotion="Месть" onclick="selectEmotion(this)">😤 Месть рынку</button>
+            <button type="button" class="emotion-btn" data-emotion="Скука" onclick="selectEmotion(this)">😑 Скука</button>
+          </div>
+          <input type="hidden" id="f-emotion" value="">
+        </div>
+
+        <!-- CHECKLIST -->
+        <div class="form-group" style="margin-top:14px;">
+          <label class="field-label" style="margin-bottom:8px;">
+            Чеклист перед входом
+            <span class="tooltip-wrap">
+              <span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Обязательные условия вашей системы. Все пункты должны быть отмечены — иначе вход не по правилам.</span>
+            </span>
+          </label>
+          <div id="checklist-items">
+            <div class="checklist-item"><input type="checkbox" class="cl-check"><span>Тренд на старшем ТФ подтверждён</span></div>
+            <div class="checklist-item"><input type="checkbox" class="cl-check"><span>Чёткий уровень входа / паттерн</span></div>
+            <div class="checklist-item"><input type="checkbox" class="cl-check"><span>Стоп-лосс определён заранее</span></div>
+            <div class="checklist-item"><input type="checkbox" class="cl-check"><span>R:R не менее 2:1</span></div>
+            <div class="checklist-item"><input type="checkbox" class="cl-check"><span>Нет важных новостей в ближайший час</span></div>
+          </div>
+          <div class="checklist-blocked" id="checklist-blocked">
+            ⚠️ Не все условия чеклиста выполнены. Убедитесь, что вы торгуете по системе.
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-ghost" onclick="clearTradeForm()"><i class="ti ti-x"></i> Очистить</button>
+          <button class="btn btn-ghost" id="cancel-edit-btn" onclick="cancelEdit()" style="display:none;border-color:rgba(240,160,64,0.3);color:#f0a040;"><i class="ti ti-x"></i> Отмена</button><button class="btn btn-primary" id="save-trade-btn" onclick="addTrade()"><i class="ti ti-check"></i> Сохранить сделку</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRADES -->
+    <div class="page" id="page-trades">
+      <div class="page-header">
+        <div><h2>Журнал сделок</h2><p id="trades-count"></p></div>
+        <button class="btn btn-primary" onclick="showPage('add')"><i class="ti ti-plus"></i> Добавить</button>
+      </div>
+
+      <div class="filter-bar">
+        <label>Фильтр:</label>
+        <select id="fil-dir" onchange="renderTrades()">
+          <option value="">Все направления</option>
+          <option value="Long">Long</option>
+          <option value="Short">Short</option>
+        </select>
+        <select id="fil-res" onchange="renderTrades()">
+          <option value="">Все результаты</option>
+          <option value="win">Прибыль</option>
+          <option value="loss">Убыток</option>
+          <option value="open">Открытые</option>
+        </select>
+        <select id="fil-strat" onchange="renderTrades()">
+          <option value="">Все стратегии</option>
+          <option>Моментум</option><option>Пробой</option><option>Откат</option>
+          <option>Скальпинг</option><option>Свинг</option><option>Паттерн</option>
+          <option>Новость</option><option>Другая</option>
+        </select>
+        <input type="text" id="fil-sym" placeholder="Тикер..." oninput="renderTrades()" style="width:100px;">
+      </div>
+
+      <div id="trades-container"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="page" id="page-notes">
+      <div class="page-header">
+        <div><h2>Торговый дневник</h2><p>Ежедневные наблюдения и разбор ошибок</p></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-title"><i class="ti ti-pencil"></i> Новая запись</div>
+
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label>Дата</label>
+            <input type="date" id="n-date">
+          </div>
+          <div class="form-group">
+            <label>Психологическое состояние</label>
+            <select id="n-mood">
+              <option value="😎 Уверен">😎 Уверен и сосредоточен</option>
+              <option value="😐 Нейтральный" selected>😐 Нейтральный</option>
+              <option value="🤔 Осторожен">🤔 Осторожен / сомневаюсь</option>
+              <option value="😰 Тревожен">😰 Тревожен / напряжён</option>
+              <option value="🔥 FOMO">🔥 FOMO / жадность</option>
+              <option value="😤 Злость">😤 Злость / месть рынку</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Анализ рынка и план на день</label>
+          <textarea id="n-market" style="min-height:80px;" placeholder="Что происходит на рынке? Ключевые уровни, тренды, новости. Ваш план и ожидания..."></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label>Разбор ошибок и выводы</label>
+          <textarea id="n-lesson" style="min-height:80px;" placeholder="Что сделал хорошо? Какие ошибки? Что нужно изменить? Чему научился сегодня?"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0">
+          <label>Теги (через запятую)</label>
+          <input type="text" id="n-tags" placeholder="дисциплина, стоп-лосс, тренд, пересиживание...">
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addNote()"><i class="ti ti-check"></i> Сохранить запись</button>
+        </div>
+      </div>
+
+      <div id="notes-container"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="page" id="page-stats">
+      <div class="page-header">
+        <div><h2>Статистика</h2><p>Детальный анализ торговли</p></div>
+      </div>
+
+      <div class="two-col" style="margin-bottom:20px;">
+        <div class="chart-card" style="margin-bottom:0;">
+          <div class="chart-card-title" style="margin-bottom:14px;"><i class="ti ti-target"></i> Результаты</div>
+          <div id="stats-results"></div>
+        </div>
+        <div class="chart-card" style="margin-bottom:0;">
+          <div class="chart-card-title" style="margin-bottom:14px;"><i class="ti ti-brain"></i> По стратегиям</div>
+          <div id="stats-strats"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title"><i class="ti ti-calendar"></i> P&L по дням недели</div></div>
+        <div style="position:relative;height:180px;">
+          <canvas id="weeklyChart" role="img" aria-label="P&L по дням недели">Нет данных</canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title"><i class="ti ti-chart-histogram"></i> Распределение результатов сделок</div></div>
+        <div style="position:relative;height:180px;">
+          <canvas id="distChart" role="img" aria-label="Распределение P&L">Нет данных</canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header"><div class="chart-card-title"><i class="ti ti-clock"></i> P&L по инструментам (топ-10)</div></div>
+        <div style="position:relative;height:200px;">
+          <canvas id="symChart" role="img" aria-label="P&L по инструментам">Нет данных</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <!-- PLAN PAGE -->
+    <div class="page" id="page-plan">
+      <div class="page-header">
+        <div><h2>План дня</h2><p id="plan-date-label"></p></div>
+        <button class="btn btn-primary" onclick="saveDayPlan()"><i class="ti ti-check"></i> Сохранить план</button>
+      </div>
+
+      <!-- DEPOSIT & RISK SETTINGS -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-shield-check"></i> Риск-менеджмент</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+          <div class="form-group">
+            <label class="field-label">Депозит ($)
+              <span class="tooltip-wrap"><span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Текущий размер торгового счёта. Используется для расчёта процента риска на сделку.</span></span>
+            </label>
+            <input type="number" id="p-deposit" placeholder="10000" oninput="saveRiskSettings()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">Риск на сделку (%)
+              <span class="tooltip-wrap"><span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Максимальный % от депозита который вы готовы потерять в одной сделке. Рекомендация: 1-2%.</span></span>
+            </label>
+            <input type="number" id="p-riskpct" placeholder="1" step="0.1" oninput="saveRiskSettings()">
+          </div>
+          <div class="form-group">
+            <label class="field-label">Дневной лимит потерь ($)
+              <span class="tooltip-wrap"><span class="tooltip-icon">?</span>
+              <span class="tooltip-box">Максимальная сумма убытков за день. При достижении лимита — стоп торговле.</span></span>
+            </label>
+            <input type="number" id="p-daylimit" placeholder="300" oninput="saveRiskSettings()">
+          </div>
+        </div>
+        <div id="daily-loss-alert" style="display:none;margin-top:12px;padding:10px 14px;background:var(--red-dim);border:1px solid rgba(224,90,58,0.3);border-radius:var(--radius);font-size:13px;color:var(--red);">
+          ⛔ Дневной лимит потерь достигнут! Рекомендуется остановить торговлю сегодня.
+        </div>
+      </div>
+
+      <!-- DAY PLAN -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-notes"></i> Торговый план на сегодня</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px;">
+          <div class="form-group">
+            <label>Инструменты на сегодня</label>
+            <input type="text" id="p-instruments" placeholder="BTC, AAPL, EURUSD...">
+          </div>
+          <div class="form-group">
+            <label>Ключевые уровни</label>
+            <input type="text" id="p-levels" placeholder="BTC: 70000 / 68000, AAPL: 195...">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>Важные события / новости</label>
+          <input type="text" id="p-news" placeholder="ФРС 18:00, NFP 15:30...">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label>Что торгую сегодня ✅</label>
+            <textarea id="p-trade-yes" placeholder="Пробои с объёмом на BTC&#10;Откаты к уровням на акциях" style="min-height:70px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Что НЕ торгую сегодня ❌</label>
+            <textarea id="p-trade-no" placeholder="Не торгую перед выходом новостей&#10;Не открываю сделки после 3 убытков" style="min-height:70px;"></textarea>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+          <label>Цель на день ($)</label>
+          <input type="number" id="p-goal" placeholder="500">
+        </div>
+      </div>
+
+      <!-- TODAY STATS -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-chart-bar"></i> Итоги сегодня</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;" id="today-stats"></div>
+      </div>
+    </div>
+
+    <!-- PSYCHOLOGY PAGE -->
+    <div class="page" id="page-psych">
+      <div class="page-header">
+        <div><h2>Психология</h2><p>Анализ эмоций и серий</p></div>
+      </div>
+
+      <!-- STREAK -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-flame"></i> Текущая серия</div>
+        <div id="streak-display" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <div id="streak-badge-wrap"></div>
+          <div id="streak-advice" style="font-size:13px;color:var(--text2);"></div>
+        </div>
+      </div>
+
+      <!-- EMOTION STATS -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-mood-smile"></i> Эффективность по эмоциям</div>
+        <div id="emotion-stats"></div>
+      </div>
+
+      <!-- EXPECTANCY -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-math-function"></i> Ожидание системы (Expectancy)</div>
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;">На сделку</div>
+            <div class="expect-value" id="exp-value">—</div>
+          </div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.8;" id="exp-formula"></div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:var(--text3);">Expectancy = (Win% × Avg Win) − (Loss% × Avg Loss). Положительное значение = прибыльная система.</div>
+      </div>
+
+      <!-- MAX DRAWDOWN -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-trending-down"></i> Просадка</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;" id="drawdown-stats"></div>
+      </div>
+
+      <!-- HOUR ANALYSIS -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-clock"></i> P&L по часам входа</div>
+        <div style="overflow-x:auto;">
+          <div style="display:flex;gap:3px;min-width:600px;padding-bottom:4px;" id="hour-chart"></div>
+        </div>
+        <div style="display:flex;gap:3px;min-width:600px;padding-left:0px;" id="hour-labels"></div>
+      </div>
+
+      <!-- DURATION -->
+      <div class="plan-card">
+        <div class="plan-card-title"><i class="ti ti-hourglass"></i> Средняя продолжительность</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;" id="duration-stats"></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-settings">
+      <div class="page-header">
+        <div><h2>Данные</h2><p>Перенос и управление данными</p></div>
+      </div>
+
+      <!-- TRANSFER BLOCK -->
+      <div class="form-card" style="margin-bottom:16px;">
+        <div class="form-card-title"><i class="ti ti-devices"></i> Перенос между устройствами</div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:18px;line-height:1.7;">
+          Скопируй код ниже и вставь его на другом устройстве — все сделки и записи перенесутся мгновенно.
+        </p>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">
+            Шаг 1 — скопируй код с этого устройства
+          </div>
+          <div style="position:relative;">
+            <textarea id="transfer-code" readonly
+              style="width:100%;min-height:90px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);font-family:var(--font-mono);font-size:11px;padding:10px 12px;resize:none;line-height:1.5;word-break:break-all;"
+              placeholder="Нажми кнопку ниже чтобы сгенерировать код..."></textarea>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn btn-primary" onclick="generateTransferCode()"><i class="ti ti-copy"></i> Сгенерировать и скопировать</button>
+            <span id="copy-status" style="font-size:12px;color:var(--green);align-self:center;display:none;"><i class="ti ti-check"></i> Скопировано!</span>
+          </div>
+        </div>
+
+        <div style="padding-top:18px;border-top:1px solid var(--border);">
+          <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">
+            Шаг 2 — вставь код на другом устройстве
+          </div>
+          <textarea id="import-code" rows="4"
+            style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--font-mono);font-size:11px;padding:10px 12px;resize:none;line-height:1.5;word-break:break-all;"
+            placeholder="Вставь сюда код с другого устройства..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+            <button class="btn btn-primary" onclick="importFromCode()"><i class="ti ti-cloud-download"></i> Загрузить данные</button>
+            <span id="import-status" style="font-size:12px;align-self:center;display:none;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILES BLOCK -->
+      <div class="form-card" style="margin-bottom:16px;">
+        <div class="form-card-title"><i class="ti ti-file-export"></i> Файловый экспорт / импорт</div>
+        <div class="data-actions">
+          <button class="btn btn-ghost" onclick="exportData()"><i class="ti ti-download"></i> Скачать JSON</button>
+          <button class="btn btn-ghost" onclick="exportCSV()"><i class="ti ti-file-spreadsheet"></i> Скачать CSV</button>
+          <label class="btn btn-ghost" for="import-file" style="cursor:pointer;"><i class="ti ti-upload"></i> Загрузить JSON</label>
+          <input type="file" id="import-file" accept=".json" onchange="importData(event)">
+        </div>
+      </div>
+
+      <!-- STATS BLOCK -->
+      <div class="form-card">
+        <div class="form-card-title"><i class="ti ti-database"></i> Хранилище</div>
+        <div id="storage-info"></div>
+        <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+          <p style="font-size:13px;color:var(--red);margin-bottom:10px;">Опасная зона</p>
+          <button class="btn btn-danger" onclick="clearAllData()"><i class="ti ti-trash"></i> Удалить все данные</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- TRADE VIEW MODAL -->
+  <div class="modal-backdrop" id="trade-modal" onclick="closeModal(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-ticker" id="mv-ticker">—</div>
+          <div style="margin-top:6px;display:flex;gap:8px;align-items:center;">
+            <span id="mv-dir-badge"></span>
+            <span style="font-size:12px;color:var(--text3);font-family:var(--font-mono);" id="mv-date"></span>
+            <span style="font-size:12px;color:var(--text3);" id="mv-strat"></span>
+          </div>
+        </div>
+        <button class="modal-close" onclick="document.getElementById('trade-modal').classList.remove('open')"><i class="ti ti-x"></i></button>
+      </div>
+
+      <div class="modal-grid">
+        <div class="modal-field">
+          <div class="modal-field-label">Цена входа</div>
+          <div class="modal-field-value" id="mv-entry">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Цена выхода</div>
+          <div class="modal-field-value" id="mv-exit">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Объём позиции</div>
+          <div class="modal-field-value" id="mv-volume">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Комиссия</div>
+          <div class="modal-field-value" id="mv-comm">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Stop-loss</div>
+          <div class="modal-field-value" id="mv-sl">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">Take-profit</div>
+          <div class="modal-field-value" id="mv-tp">—</div>
+        </div>
+      </div>
+
+      <div class="modal-grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="modal-field">
+          <div class="modal-field-label">P&L</div>
+          <div class="modal-field-value" id="mv-pnl">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">% изменение</div>
+          <div class="modal-field-value" id="mv-pct">—</div>
+        </div>
+        <div class="modal-field">
+          <div class="modal-field-label">R:R</div>
+          <div class="modal-field-value" id="mv-rr">—</div>
+        </div>
+      </div>
+
+      <div class="modal-section" id="mv-reason-block" style="display:none;">
+        <div class="modal-section-label"><i class="ti ti-bulb" style="font-size:12px;vertical-align:-1px;"></i> Обоснование входа</div>
+        <div class="modal-section-text" id="mv-reason"></div>
+      </div>
+
+      <div class="modal-section" id="mv-note-block" style="display:none;">
+        <div class="modal-section-label"><i class="ti ti-notes" style="font-size:12px;vertical-align:-1px;"></i> Заметки по сделке</div>
+        <div class="modal-section-text" id="mv-note"></div>
+      </div>
+
+      <div class="modal-section" id="mv-tags-block" style="display:none;">
+        <div class="modal-tags" id="mv-tags"></div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <button class="btn btn-primary" style="flex:1;" onclick="editFromModal()"><i class="ti ti-edit"></i> Редактировать</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('trade-modal').classList.remove('open')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'tradelog_v2';
+let state = { trades: [], notes: [] };
+let charts = {};
+
+// Загрузка данных
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) state = JSON.parse(raw);
+  } catch(e) { state = { trades: [], notes: [] }; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+// Инициализация дат
+function initDates() {
+  const d = new Date();
+  const opts = { weekday:'long', day:'numeric', month:'long', year:'numeric' };
+  const ds = d.toLocaleDateString('ru-RU', opts);
+  document.getElementById('sb-date').textContent = today();
+  document.getElementById('dash-date').textContent = ds;
+  document.getElementById('f-date').value = today();
+  document.getElementById('n-date').value = today();
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  const map = { dashboard:0, add:1, trades:2, notes:3, stats:4, plan:5, psych:6, settings:7 };
+  items[map[id]].classList.add('active');
+  
+  if(id === 'dashboard') updateDashboard();
+  if(id === 'trades') renderTrades();
+  if(id === 'notes') renderNotes();
+  if(id === 'stats') renderStats();
+  if(id === 'settings') renderStorageInfo();
+  if(id === 'plan') renderPlanPage();
+  if(id === 'psych') renderPsychPage();
+}
+
+function calcPnl(t) {
+  if(!t.exit) return null;
+  const qty = (t.volume && t.entry) ? t.volume / t.entry : (t.qty || 1);
+  const diff = t.dir === 'Long' ? t.exit - t.entry : t.entry - t.exit;
+  return diff * qty - (t.comm || 0);
+}
+
+function onEntryInput() {
+  // When entry price changes, update volume display if volume is set
+  const entry = parseFloat(document.getElementById('f-entry').value);
+  const vol = parseFloat(document.getElementById('f-volume').value);
+  // No auto-fill needed - just recalc preview
+  calcPreview();
+}
+
+let slMode = 'price';
+
+function setSLMode(mode) {
+  slMode = mode;
+  document.querySelectorAll('.sl-mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('slm-' + mode).classList.add('active');
+
+  const unitLabels = { price: '($)', points: '(пункты)', pct: '(%)' };
+  document.getElementById('sl-unit-label').textContent = unitLabels[mode];
+  document.getElementById('tp-unit-label').textContent = unitLabels[mode];
+
+  const slPh = { price: 'Полная цена уровня', points: 'Отступ от входа', pct: 'Процент от входа' };
+  document.getElementById('f-sl').placeholder = slPh[mode];
+  document.getElementById('f-tp').placeholder = slPh[mode];
+
+  const slTips = {
+    price: 'Полная цена уровня стоп-лосса. Например, если вход 73000 и вы хотите стоп в 1000 пунктов — введите 72000 (для Long) или 74000 (для Short).',
+    points: 'Отступ в единицах цены от точки входа. Например, 1000 означает стоп на 1000 пунктов от входа — направление учитывается автоматически.',
+    pct: 'Отступ в процентах от цены входа. Например, 1.5 означает стоп на 1.5% от цены входа — направление учитывается автоматически.'
+  };
+  const tpTips = {
+    price: 'Полная цена уровня тейк-профита. Например, если вход 73000 и цель 75000 — введите 75000.',
+    points: 'Отступ тейк-профита в единицах цены от точки входа. Например, 2000 означает тейк на 2000 пунктов от входа.',
+    pct: 'Отступ тейк-профита в процентах от цены входа. Например, 3 означает тейк на 3% от входа.'
+  };
+  document.getElementById('sl-tooltip').textContent = slTips[mode];
+  document.getElementById('tp-tooltip').textContent = tpTips[mode];
+
+  calcPreview();
+}
+
+function resolveSlTp(entry, slRaw, tpRaw, dir) {
+  // Converts SL/TP input to actual price levels based on mode
+  let slPrice = null, tpPrice = null;
+  if(!entry) return { slPrice, tpPrice };
+
+  if(slMode === 'price') {
+    slPrice = slRaw || null;
+    tpPrice = tpRaw || null;
+  } else if(slMode === 'points') {
+    if(slRaw) slPrice = dir === 'Long' ? entry - slRaw : entry + slRaw;
+    if(tpRaw) tpPrice = dir === 'Long' ? entry + tpRaw : entry - tpRaw;
+  } else if(slMode === 'pct') {
+    if(slRaw) slPrice = dir === 'Long' ? entry * (1 - slRaw/100) : entry * (1 + slRaw/100);
+    if(tpRaw) tpPrice = dir === 'Long' ? entry * (1 + tpRaw/100) : entry * (1 - tpRaw/100);
+  }
+  return { slPrice, tpPrice };
+}
+
+function calcPreview() {
+  const entry = parseFloat(document.getElementById('f-entry').value);
+  const exit = parseFloat(document.getElementById('f-exit').value);
+  const volume = parseFloat(document.getElementById('f-volume').value) || 0;
+  const slRaw = parseFloat(document.getElementById('f-sl').value);
+  const tpRaw = parseFloat(document.getElementById('f-tp').value);
+  const comm = parseFloat(document.getElementById('f-comm').value) || 0;
+  const dir = document.getElementById('f-dir').value;
+
+  // qty from volume/entry; if no volume, qty=1 for % calculations only
+  const qty = (entry && volume) ? volume / entry : 1;
+
+  const hasExit = entry && exit;
+  const hasSL = entry && slRaw;
+
+  if(!hasExit && !hasSL) { document.getElementById('pnl-preview').style.display = 'none'; return; }
+
+  const { slPrice, tpPrice } = resolveSlTp(entry, slRaw || null, tpRaw || null, dir);
+
+  if(hasExit) {
+    const priceDiff = dir === 'Long' ? exit - entry : entry - exit;
+    const pnl = volume ? priceDiff * qty - comm : null;
+    const pct = priceDiff / entry * 100;
+    if(pnl !== null) {
+      document.getElementById('pv-pnl').textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+      document.getElementById('pv-pnl').style.color = pnl >= 0 ? '#2ecc8a' : '#e05a3a';
+    } else {
+      document.getElementById('pv-pnl').textContent = '—';
+      document.getElementById('pv-pnl').style.color = 'var(--text2)';
+    }
+    document.getElementById('pv-pct').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+  } else {
+    document.getElementById('pv-pnl').textContent = '—';
+    document.getElementById('pv-pnl').style.color = 'var(--text2)';
+    document.getElementById('pv-pct').textContent = '—';
+  }
+
+  let rr = '—', riskStr = '—';
+  if(entry && slPrice) {
+    const riskPts = Math.abs(entry - slPrice);
+    // Risk in $ = % risk * volume
+    const riskAmt = qty ? riskPts * qty : (riskPts / entry) * (volume || 0);
+    riskStr = '$' + riskAmt.toFixed(2);
+    if(tpPrice) {
+      const rewardPts = Math.abs(tpPrice - entry);
+      rr = (rewardPts / riskPts).toFixed(2) + ':1';
+    }
+  }
+
+  const el = document.getElementById('pnl-preview');
+  el.style.display = 'flex';
+  document.getElementById('pv-rr').textContent = rr;
+  document.getElementById('pv-risk').textContent = riskStr;
+  updateRiskPanel();
+}
+
+let editingId = null;
+let viewingId = null;
+
+function closeModal(e) {
+  if(e.target === document.getElementById('trade-modal')) {
+    document.getElementById('trade-modal').classList.remove('open');
+  }
+}
+
+function editFromModal() {
+  document.getElementById('trade-modal').classList.remove('open');
+  if(viewingId) editTrade(viewingId);
+}
+
+function viewTrade(id) {
+  const t = state.trades.find(x => x.id === id);
+  if(!t) return;
+  viewingId = id;
+
+  const pnl = calcPnl(t);
+  const qty = (t.volume && t.entry) ? t.volume / t.entry : (t.qty || 1);
+  const pct = t.exit ? (t.dir === 'Long' ? t.exit - t.entry : t.entry - t.exit) / t.entry * 100 : null;
+  let rr = '—';
+  if(t.sl && t.entry) {
+    const riskPts = Math.abs(t.entry - t.sl);
+    if(t.tp) rr = (Math.abs(t.tp - t.entry) / riskPts).toFixed(2) + ':1';
+  }
+
+  document.getElementById('mv-ticker').textContent = t.sym;
+  document.getElementById('mv-date').textContent = t.date;
+  document.getElementById('mv-strat').textContent = t.strat;
+
+  const dirBadge = document.getElementById('mv-dir-badge');
+  dirBadge.className = 'badge ' + (t.dir === 'Long' ? 'badge-long' : 'badge-short');
+  dirBadge.textContent = t.dir;
+
+  document.getElementById('mv-entry').textContent = '$' + t.entry.toFixed(2);
+
+  const exitEl = document.getElementById('mv-exit');
+  exitEl.textContent = t.exit ? '$' + t.exit.toFixed(2) : 'Открытая';
+  exitEl.className = 'modal-field-value' + (!t.exit ? ' ' : '');
+
+  document.getElementById('mv-volume').textContent = t.volume ? '$' + Number(t.volume).toLocaleString('ru-RU') : '—';
+  document.getElementById('mv-comm').textContent = t.comm ? '$' + t.comm.toFixed(2) : '—';
+  document.getElementById('mv-sl').textContent = t.sl ? '$' + t.sl.toFixed(2) : '—';
+  document.getElementById('mv-tp').textContent = t.tp ? '$' + t.tp.toFixed(2) : '—';
+
+  const pnlEl = document.getElementById('mv-pnl');
+  if(pnl !== null) {
+    pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2);
+    pnlEl.className = 'modal-field-value ' + (pnl >= 0 ? 'pos' : 'neg');
+  } else {
+    pnlEl.textContent = '—';
+    pnlEl.className = 'modal-field-value';
+  }
+
+  const pctEl = document.getElementById('mv-pct');
+  if(pct !== null) {
+    pctEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+    pctEl.className = 'modal-field-value ' + (pct >= 0 ? 'pos' : 'neg');
+  } else {
+    pctEl.textContent = '—';
+    pctEl.className = 'modal-field-value';
+  }
+
+  document.getElementById('mv-rr').textContent = rr;
+
+  const reasonBlock = document.getElementById('mv-reason-block');
+  if(t.reason) {
+    reasonBlock.style.display = 'block';
+    document.getElementById('mv-reason').textContent = t.reason;
+  } else { reasonBlock.style.display = 'none'; }
+
+  const noteBlock = document.getElementById('mv-note-block');
+  if(t.note) {
+    noteBlock.style.display = 'block';
+    document.getElementById('mv-note').textContent = t.note;
+  } else { noteBlock.style.display = 'none'; }
+
+  const tagsBlock = document.getElementById('mv-tags-block');
+  if(t.tags && t.tags.length) {
+    tagsBlock.style.display = 'block';
+    document.getElementById('mv-tags').innerHTML = t.tags.map(tag => '<span class="tag">#' + tag + '</span>').join('');
+  } else { tagsBlock.style.display = 'none'; }
+
+  document.getElementById('trade-modal').classList.add('open');
+}
+
+function editTrade(id) {
+  const t = state.trades.find(x => x.id === id);
+  if(!t) return;
+  editingId = id;
+
+  document.getElementById('f-sym').value = t.sym;
+  document.getElementById('f-dir').value = t.dir;
+  document.getElementById('f-date').value = t.date;
+  document.getElementById('f-strat').value = t.strat;
+  document.getElementById('f-entry').value = t.entry;
+  document.getElementById('f-exit').value = t.exit || '';
+  document.getElementById('f-volume').value = t.volume || '';
+  document.getElementById('f-comm').value = t.comm || '';
+  document.getElementById('f-sl').value = t.sl || '';
+  document.getElementById('f-tp').value = t.tp || '';
+  const mktEl = document.getElementById('f-market'); if(mktEl) mktEl.value = t.market || '';
+  document.getElementById('f-reason').value = t.reason || '';
+  document.getElementById('f-note').value = t.note || '';
+  document.getElementById('f-tags').value = (t.tags || []).join(', ');
+
+  // Update form UI for edit mode
+  document.getElementById('form-card-title').innerHTML = '<i class="ti ti-edit" style="color:#f0a040"></i> Редактирование сделки: ' + t.sym;
+  document.getElementById('save-trade-btn').innerHTML = '<i class="ti ti-check"></i> Сохранить изменения';
+  document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
+
+  calcPreview();
+  showPage('add');
+  window.scrollTo(0, 0);
+}
+
+function cancelEdit() {
+  editingId = null;
+  clearTradeForm();
+  document.getElementById('form-card-title').innerHTML = '<i class="ti ti-plus-circle"></i> Параметры сделки';
+  document.getElementById('save-trade-btn').innerHTML = '<i class="ti ti-check"></i> Сохранить сделку';
+  document.getElementById('cancel-edit-btn').style.display = 'none';
+}
+
+function addTrade() {
+  const sym = document.getElementById('f-sym').value.trim().toUpperCase();
+  const dir = document.getElementById('f-dir').value;
+  const date = document.getElementById('f-date').value;
+  const entry = parseFloat(document.getElementById('f-entry').value);
+  const exit = parseFloat(document.getElementById('f-exit').value) || null;
+  const volume = parseFloat(document.getElementById('f-volume').value) || null;
+  const comm = parseFloat(document.getElementById('f-comm').value) || 0;
+  const sl = parseFloat(document.getElementById('f-sl').value) || null;
+  const tp = parseFloat(document.getElementById('f-tp').value) || null;
+  const strat = document.getElementById('f-strat').value;
+  const market = document.getElementById('f-market').value.trim();
+  const reason = document.getElementById('f-reason').value.trim();
+  const note = document.getElementById('f-note').value.trim();
+  const tags = document.getElementById('f-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const emotion = document.getElementById('f-emotion').value || '';
+  const checks = document.querySelectorAll('.cl-check');
+  const checklistScore = Array.from(checks).filter(c=>c.checked).length + '/' + checks.length;
+  // derive qty from volume/entry for P&L calculations
+  const qty = (entry && volume) ? volume / entry : 1;
+
+  if(!sym || !date || !entry) { alert('Заполните тикер, дату и цену входа'); return; }
+
+  if(editingId) {
+    const idx = state.trades.findIndex(x => x.id === editingId);
+    if(idx !== -1) state.trades[idx] = { id: editingId, sym, dir, date, entry, exit, volume, qty, comm, sl, tp, strat, market, reason, note, tags, emotion, checklistScore };
+    editingId = null;
+    document.getElementById('form-card-title').innerHTML = '<i class="ti ti-plus-circle"></i> Параметры сделки';
+    document.getElementById('save-trade-btn').innerHTML = '<i class="ti ti-check"></i> Сохранить сделку';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+  } else {
+    state.trades.push({ id: Date.now(), sym, dir, date, entry, exit, volume, qty, comm, sl, tp, strat, market, reason, note, tags, emotion, checklistScore });
+  }
+  save();
+  clearTradeForm();
+  showPage('trades');
+}
+
+function clearTradeForm() {
+  ['f-sym','f-reason','f-note','f-tags'].forEach(id => document.getElementById(id).value = '');
+  ['f-entry','f-exit','f-volume','f-comm','f-sl','f-tp'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  document.getElementById('f-date').value = today();
+  document.getElementById('pnl-preview').style.display = 'none';
+}
+
+function deleteTrade(id) {
+  if(!confirm('Удалить сделку?')) return;
+  state.trades = state.trades.filter(t => t.id !== id);
+  save();
+  renderTrades();
+  updateSidebar();
+}
+
+function renderTrades() {
+  const dir = document.getElementById('fil-dir').value;
+  const res = document.getElementById('fil-res').value;
+  const strat = document.getElementById('fil-strat').value;
+  const sym = document.getElementById('fil-sym').value.toUpperCase();
+
+  let trades = state.trades.filter(t => {
+    if(dir && t.dir !== dir) return false;
+    if(sym && !t.sym.includes(sym)) return false;
+    if(strat && t.strat !== strat) return false;
+    if(res === 'open' && t.exit) return false;
+    if(res === 'win') { const p = calcPnl(t); if(p === null || p <= 0) return false; }
+    if(res === 'loss') { const p = calcPnl(t); if(p === null || p >= 0) return false; }
+    return true;
+  }).sort((a,b) => b.date.localeCompare(a.date));
+
+  document.getElementById('trades-count').textContent = trades.length + ' сделок';
+
+  // Event delegation for edit/delete buttons
+  setTimeout(() => {
+    const container = document.getElementById('trades-container');
+    container.onclick = function(e) {
+      const viewBtn = e.target.closest('[data-view]');
+      const editBtn = e.target.closest('[data-edit]');
+      const delBtn  = e.target.closest('[data-del]');
+      if(viewBtn) viewTrade(Number(viewBtn.dataset.view));
+      if(editBtn) editTrade(Number(editBtn.dataset.edit));
+      if(delBtn)  deleteTrade(Number(delBtn.dataset.del));
+    };
+  }, 0);
+
+  const c = document.getElementById('trades-container');
+  if(!trades.length) {
+    c.innerHTML = '<div class="empty"><i class="ti ti-mood-empty"></i>Нет сделок по фильтру</div>';
+    return;
+  }
+
+  c.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Дата</th><th>Тикер</th><th>Направление</th>
+      <th>Вход</th><th>Выход</th><th>Объём $</th><th>P&L</th><th>Стратегия</th><th></th>
+    </tr></thead>
+    <tbody>
+    ${trades.map(t => {
+      const pnl = calcPnl(t);
+      const pnlHtml = pnl === null
+        ? '<span class="badge badge-open">Открытая</span>'
+        : `<span class="${pnl >= 0 ? 'pnl-pos' : 'pnl-neg'}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</span>`;
+      const volStr = t.volume ? '$' + Number(t.volume).toLocaleString('ru-RU') : (t.qty !== 1 ? t.qty + ' шт' : '—');
+      return `<tr>
+        <td class="td-mono" style="color:var(--text2);">${t.date}</td>
+        <td><span class="ticker">${t.sym}</span>${t.market ? `<br><span style="font-size:10px;color:var(--text3);font-family:var(--font-mono);">${t.market}</span>` : ''}</td>
+        <td><span class="badge ${t.dir === 'Long' ? 'badge-long' : 'badge-short'}">${t.dir}</span></td>
+        <td class="td-mono">$${t.entry.toFixed(2)}</td>
+        <td class="td-mono">${t.exit ? '$'+t.exit.toFixed(2) : '<span style="color:var(--text3)">—</span>'}</td>
+        <td class="td-mono">${volStr}</td>
+        <td>${pnlHtml}</td>
+        <td style="font-size:12px;color:var(--text2);">${t.strat}</td>
+        <td>
+          <div class="actions-cell">
+            <button class="btn btn-ghost" data-view="${t.id}" style="padding:5px 10px;font-size:12px;" title="Просмотр"><i class="ti ti-eye"></i></button>
+            <button class="btn btn-ghost" data-edit="${t.id}" style="padding:5px 10px;font-size:12px;" title="Редактировать"><i class="ti ti-edit"></i></button>
+            <button class="btn btn-danger" data-del="${t.id}" title="Удалить"><i class="ti ti-trash"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function addNote() {
+  const date = document.getElementById('n-date').value;
+  const mood = document.getElementById('n-mood').value;
+  const market = document.getElementById('n-market').value.trim();
+  const lesson = document.getElementById('n-lesson').value.trim();
+  const tags = document.getElementById('n-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+
+  if(!date || (!market && !lesson)) { alert('Заполните дату и хотя бы одно поле'); return; }
+  state.notes.push({ id: Date.now(), date, mood, market, lesson, tags });
+  save();
+  ['n-market','n-lesson','n-tags'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('n-date').value = today();
+  renderNotes();
+}
+
+function deleteNote(id) {
+  if(!confirm('Удалить запись?')) return;
+  state.notes = state.notes.filter(n => n.id !== id);
+  save();
+  renderNotes();
+}
+
+function renderNotes() {
+  const c = document.getElementById('notes-container');
+  const notes = [...state.notes].sort((a,b) => b.date.localeCompare(a.date));
+  if(!notes.length) { c.innerHTML = '<div class="empty"><i class="ti ti-notebook"></i>Записей нет. Начните вести дневник!</div>'; return; }
+
+  c.innerHTML = notes.map(n => `
+    <div class="note-card">
+      <div class="note-meta">
+        <span class="note-date"><i class="ti ti-calendar" style="font-size:13px;"></i> ${n.date}</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="note-mood">${n.mood}</span>
+          <button class="btn btn-danger" onclick="deleteNote(${n.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      ${n.market ? `<div class="note-section"><div class="note-section-label">Анализ рынка</div><div class="note-section-text">${n.market.replace(/\n/g,'<br>')}</div></div>` : ''}
+      ${n.lesson ? `<div class="note-section"><div class="note-section-label">Выводы и уроки</div><div class="note-section-text">${n.lesson.replace(/\n/g,'<br>')}</div></div>` : ''}
+      ${n.tags.length ? `<div class="note-tags">${n.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function destroyChart(key) {
+  if(charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function updateDashboard() {
+  const todayStr = today();
+  const todayTrades = state.trades.filter(t => t.date === todayStr);
+  const todayPnl = todayTrades.reduce((s,t) => s + (calcPnl(t) || 0), 0);
+  const totalPnl = state.trades.reduce((s,t) => s + (calcPnl(t) || 0), 0);
+  const closed = state.trades.filter(t => t.exit);
+  const wins = closed.filter(t => calcPnl(t) > 0);
+  const losses = closed.filter(t => calcPnl(t) < 0);
+  const grossWin = wins.reduce((s,t) => s + calcPnl(t), 0);
+  const grossLoss = Math.abs(losses.reduce((s,t) => s + calcPnl(t), 0));
+  const pf = grossLoss > 0 ? (grossWin/grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '—');
+
+  const fmt = (v) => (v >= 0 ? '+' : '') + '$' + v.toFixed(2);
+  const m = document.getElementById('m-today');
+  m.textContent = fmt(todayPnl);
+  m.className = 'metric-value ' + (todayPnl >= 0 ? 'pos' : 'neg');
+  document.getElementById('m-today-sub').textContent = todayTrades.length + ' сделок сегодня';
+
+  const mt = document.getElementById('m-total');
+  mt.textContent = fmt(totalPnl);
+  mt.className = 'metric-value ' + (totalPnl >= 0 ? 'pos' : 'neg');
+  document.getElementById('m-total-sub').textContent = state.trades.length + ' сделок всего';
+
+  document.getElementById('m-wr').textContent = closed.length ? Math.round(wins.length/closed.length*100)+'%' : '—';
+  document.getElementById('m-wr-sub').textContent = wins.length + ' прибыльных из ' + closed.length;
+  document.getElementById('m-pf').textContent = pf;
+
+  drawEquityChart();
+  drawHeatmap();
+  drawDirChart();
+  updateSidebar();
+  showAiTip(wins, losses, closed, grossWin, grossLoss, pf);
+}
+
+function updateSidebar() {
+  const totalPnl = state.trades.reduce((s,t) => s + (calcPnl(t) || 0), 0);
+  document.getElementById('sb-total').textContent = (totalPnl >= 0 ? '+' : '') + '$' + totalPnl.toFixed(2);
+  document.getElementById('sb-trades').textContent = state.trades.length + ' сделок';
+}
+
+function showAiTip(wins, losses, closed, grossWin, grossLoss, pf) {
+  const b = document.getElementById('ai-tip-block');
+  if(state.trades.length < 3) { b.innerHTML = ''; return; }
+  const wr = closed.length ? wins.length/closed.length : 0;
+  let tip = '';
+  if(wr < 0.35) tip = 'Win rate ниже 35% — пересмотрите критерии входа. Возможно, вы торгуете против тренда или входите слишком рано.';
+  else if(parseFloat(pf) < 1 && pf !== '—' && pf !== '∞') tip = 'Profit factor меньше 1: убытки превышают прибыль. Поработайте над соотношением риск/награда — увеличьте тейк или уменьшите стоп.';
+  else if(wr > 0.6 && parseFloat(pf) > 1.5) tip = `Отличные показатели! Win rate ${Math.round(wr*100)}% и PF ${pf}. Убедитесь, что вы соблюдаете риск-менеджмент и не увеличиваете объём слишком быстро.`;
+  else tip = `Средний выигрыш: +$${wins.length ? (grossWin/wins.length).toFixed(2) : 0}, средний проигрыш: -$${losses.length ? (grossLoss/losses.length).toFixed(2) : 0}. Стремитесь к R:R > 2:1.`;
+  b.innerHTML = `<div class="ai-tip"><i class="ti ti-bulb"></i><span>${tip}</span></div>`;
+}
+
+function drawEquityChart() {
+  destroyChart('equity');
+  const sorted = [...state.trades].sort((a,b) => a.date.localeCompare(b.date));
+  if(!sorted.length) return;
+  let cum = 0;
+  const labels = [], data = [];
+  sorted.forEach(t => { cum += calcPnl(t)||0; labels.push(t.sym); data.push(parseFloat(cum.toFixed(2))); });
+  const pos = data[data.length-1] >= 0;
+  charts.equity = new Chart(document.getElementById('equityChart'), {
+    type:'line',
+    data:{ labels, datasets:[{ data, fill:true, tension:0.35, borderColor: pos?'#2ecc8a':'#e05a3a', backgroundColor: pos?'rgba(46,204,138,0.06)':'rgba(224,90,58,0.06)', borderWidth:2, pointRadius:3, pointBackgroundColor: pos?'#2ecc8a':'#e05a3a' }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>'$'+ctx.raw.toFixed(2)}}}, scales:{ x:{ticks:{color:'#5a5856',font:{size:10},maxRotation:0}, grid:{color:'rgba(255,255,255,0.04)'}}, y:{ticks:{color:'#5a5856',font:{size:10},callback:v=>'$'+v}, grid:{color:'rgba(255,255,255,0.04)'}} } }
+  });
+}
+
+function drawHeatmap() {
+  const days = ['Пн','Вт','Ср','Чт','Пт'];
+  const weeks = 10;
+  const tradeMap = {};
+  state.trades.forEach(t => { tradeMap[t.date] = (tradeMap[t.date]||0)+1; });
+  const now = new Date();
+
+  document.getElementById('hm-header').innerHTML = Array.from({length:weeks},(_,i)=>`<div class="heatmap-col">Н${i+1}</div>`).join('');
+  document.getElementById('hm-body').innerHTML = days.map((d,di) => {
+    const cells = Array.from({length:weeks},(_,wi) => {
+      const dt = new Date(now);
+      dt.setDate(dt.getDate() - (weeks-wi-1)*7 - (now.getDay()-1-di+7)%7);
+      const key = dt.toISOString().slice(0,10);
+      const cnt = tradeMap[key]||0;
+      const bg = cnt===0 ? 'rgba(255,255,255,0.04)' : cnt===1 ? 'rgba(46,204,138,0.2)' : cnt<=3 ? 'rgba(46,204,138,0.5)' : '#2ecc8a';
+      return `<div class="heatmap-cell" style="background:${bg};" title="${key}: ${cnt} сделок"></div>`;
+    }).join('');
+    return `<div class="heatmap-row-wrap"><span class="heatmap-day">${d}</span>${cells}</div>`;
+  }).join('');
+}
+
+function drawDirChart() {
+  destroyChart('dir');
+  const long = state.trades.filter(t=>t.dir==='Long').length;
+  const short = state.trades.filter(t=>t.dir==='Short').length;
+  if(!long && !short) return;
+  charts.dir = new Chart(document.getElementById('dirChart'), {
+    type:'doughnut',
+    data:{ labels:['Long','Short'], datasets:[{ data:[long,short], backgroundColor:['rgba(46,204,138,0.7)','rgba(224,90,58,0.7)'], borderColor:['#2ecc8a','#e05a3a'], borderWidth:1 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ color:'#8a8880', font:{size:11}, boxWidth:12, padding:16 } } } }
+  });
+}
+
+function renderStats() {
+  const closed = state.trades.filter(t=>t.exit);
+  const wins = closed.filter(t=>calcPnl(t)>0);
+  const losses = closed.filter(t=>calcPnl(t)<0);
+  const grossWin = wins.reduce((s,t)=>s+calcPnl(t),0);
+  const grossLoss = Math.abs(losses.reduce((s,t)=>s+calcPnl(t),0));
+  const avgWin = wins.length ? grossWin/wins.length : 0;
+  const avgLoss = losses.length ? grossLoss/losses.length : 0;
+  const maxWin = wins.length ? Math.max(...wins.map(t=>calcPnl(t))) : 0;
+  const maxLoss = losses.length ? Math.min(...losses.map(t=>calcPnl(t))) : 0;
+
+  const rows = [
+    ['Всего сделок', state.trades.length],
+    ['Закрытых', closed.length],
+    ['Открытых', state.trades.filter(t=>!t.exit).length],
+    ['Прибыльных', wins.length],
+    ['Убыточных', losses.length],
+    ['Win rate', closed.length ? Math.round(wins.length/closed.length*100)+'%' : '—'],
+    ['Profit factor', grossLoss > 0 ? (grossWin/grossLoss).toFixed(2) : '—'],
+    ['Средняя победа', wins.length ? '+$'+avgWin.toFixed(2) : '—'],
+    ['Средний убыток', losses.length ? '-$'+avgLoss.toFixed(2) : '—'],
+    ['Лучшая сделка', wins.length ? '+$'+maxWin.toFixed(2) : '—'],
+    ['Худшая сделка', losses.length ? '$'+maxLoss.toFixed(2) : '—'],
+  ];
+  document.getElementById('stats-results').innerHTML = rows.map(([n,v])=>`<div class="stat-row"><span class="stat-name">${n}</span><span class="stat-val">${v}</span></div>`).join('');
+
+  const stratMap = {};
+  closed.forEach(t=>{
+    if(!stratMap[t.strat]) stratMap[t.strat]={total:0,wins:0,pnl:0};
+    stratMap[t.strat].total++;
+    const p = calcPnl(t);
+    if(p>0) stratMap[t.strat].wins++;
+    stratMap[t.strat].pnl += p;
+  });
+  const stratRows = Object.entries(stratMap).sort((a,b)=>b[1].pnl-a[1].pnl).map(([s,v])=>[s, Math.round(v.wins/v.total*100)+'% / '+(v.pnl>=0?'+':'')+'$'+v.pnl.toFixed(0)]);
+  if(!stratRows.length) stratRows.push(['Нет данных','—']);
+  document.getElementById('stats-strats').innerHTML = stratRows.map(([n,v])=>`<div class="stat-row"><span class="stat-name">${n}</span><span class="stat-val">${v}</span></div>`).join('');
+
+  drawWeeklyChart();
+  drawDistChart();
+  drawSymChart();
+}
+
+function drawWeeklyChart() {
+  destroyChart('weekly');
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const sums = new Array(7).fill(0);
+  state.trades.filter(t=>t.exit).forEach(t=>{
+    const d = new Date(t.date).getDay();
+    const idx = d===0?6:d-1;
+    sums[idx] += calcPnl(t)||0;
+  });
+  charts.weekly = new Chart(document.getElementById('weeklyChart'),{
+    type:'bar',
+    data:{ labels:days, datasets:[{ data:sums.map(v=>parseFloat(v.toFixed(2))), backgroundColor:sums.map(v=>v>=0?'rgba(46,204,138,0.6)':'rgba(224,90,58,0.6)'), borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:'#5a5856',font:{size:11}}}, y:{ticks:{color:'#5a5856',font:{size:10},callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}} } }
+  });
+}
+
+function drawDistChart() {
+  destroyChart('dist');
+  const pnls = state.trades.filter(t=>t.exit).map(t=>calcPnl(t));
+  if(pnls.length < 2) return;
+  const min=Math.min(...pnls), max=Math.max(...pnls), bins=10;
+  const size=(max-min)/bins||1;
+  const counts=new Array(bins).fill(0);
+  const labels=[];
+  for(let i=0;i<bins;i++) labels.push((min+i*size).toFixed(0));
+  pnls.forEach(p=>{ const idx=Math.min(Math.floor((p-min)/size),bins-1); counts[idx]++; });
+  charts.dist = new Chart(document.getElementById('distChart'),{
+    type:'bar',
+    data:{ labels:labels.map(l=>'$'+l), datasets:[{ data:counts, backgroundColor:labels.map(l=>parseFloat(l)>=0?'rgba(46,204,138,0.6)':'rgba(224,90,58,0.6)'), borderRadius:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:'#5a5856',font:{size:10},maxRotation:30}}, y:{ticks:{stepSize:1,color:'#5a5856',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}} } }
+  });
+}
+
+function drawSymChart() {
+  destroyChart('sym');
+  const symMap = {};
+  state.trades.filter(t=>t.exit).forEach(t=>{ symMap[t.sym]=(symMap[t.sym]||0)+calcPnl(t); });
+  const sorted = Object.entries(symMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(!sorted.length) return;
+  charts.sym = new Chart(document.getElementById('symChart'),{
+    type:'bar',
+    data:{ labels:sorted.map(([s])=>s), datasets:[{ data:sorted.map(([,v])=>parseFloat(v.toFixed(2))), backgroundColor:sorted.map(([,v])=>v>=0?'rgba(46,204,138,0.6)':'rgba(224,90,58,0.6)'), borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:'#5a5856',font:{size:11}}}, y:{ticks:{color:'#5a5856',font:{size:10},callback:v=>'$'+v},grid:{color:'rgba(255,255,255,0.04)'}} } }
+  });
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tradelog_backup_' + today() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const header = 'Дата,Тикер,Направление,Стратегия,Вход,Выход,Кол-во,Комиссия,SL,TP,P&L,Рынок,Заметка';
+  const rows = state.trades.map(t => {
+    const pnl = calcPnl(t);
+    return [t.date,t.sym,t.dir,t.strat,t.entry,t.exit||'',t.qty,t.comm||0,t.sl||'',t.tp||'',pnl!==null?pnl.toFixed(2):'',t.market||'','"'+(t.note||'').replace(/"/g,"''")+'"'].join(',');
+  });
+  const blob = new Blob([header+'\n'+rows.join('\n')], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tradelog_' + today() + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if(!imported.trades || !imported.notes) { alert('Неверный формат файла'); return; }
+      if(confirm(`Импортировать ${imported.trades.length} сделок и ${imported.notes.length} записей? Текущие данные будут заменены.`)) {
+        state = imported;
+        save();
+        alert('Импорт успешен!');
+        renderStorageInfo();
+        updateDashboard();
+      }
+    } catch(e) { alert('Ошибка чтения файла'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function clearAllData() {
+  if(confirm('Удалить ВСЕ данные? Это действие необратимо!')) {
+    if(confirm('Вы уверены? Все сделки и заметки будут удалены навсегда.')) {
+      state = { trades:[], notes:[] };
+      save();
+      alert('Данные удалены');
+      updateDashboard();
+    }
+  }
+}
+
+function generateTransferCode() {
+  const raw = localStorage.getItem(STORAGE_KEY) || '{}';
+  // Simple base64 encode so it's compact and copy-pasteable
+  const code = btoa(unescape(encodeURIComponent(raw)));
+  const ta = document.getElementById('transfer-code');
+  ta.value = code;
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  try {
+    navigator.clipboard.writeText(code).then(() => {
+      const s = document.getElementById('copy-status');
+      s.style.display = 'inline';
+      setTimeout(() => s.style.display = 'none', 2500);
+    });
+  } catch(e) {
+    document.execCommand('copy');
+    const s = document.getElementById('copy-status');
+    s.style.display = 'inline';
+    setTimeout(() => s.style.display = 'none', 2500);
+  }
+}
+
+function importFromCode() {
+  const code = document.getElementById('import-code').value.trim();
+  const statusEl = document.getElementById('import-status');
+  if(!code) {
+    statusEl.textContent = 'Вставь код выше';
+    statusEl.style.color = 'var(--red)';
+    statusEl.style.display = 'inline';
+    return;
+  }
+  try {
+    const json = decodeURIComponent(escape(atob(code)));
+    const imported = JSON.parse(json);
+    if(!imported.trades || !imported.notes) throw new Error('bad format');
+    if(!confirm('Загрузить ' + imported.trades.length + ' сделок и ' + imported.notes.length + ' записей? Текущие данные будут заменены.')) return;
+    state = imported;
+    save();
+    document.getElementById('import-code').value = '';
+    statusEl.textContent = '✓ Загружено ' + imported.trades.length + ' сделок!';
+    statusEl.style.color = 'var(--green)';
+    statusEl.style.display = 'inline';
+    setTimeout(() => statusEl.style.display = 'none', 3000);
+    renderStorageInfo();
+    updateDashboard();
+  } catch(e) {
+    statusEl.textContent = 'Ошибка: неверный код';
+    statusEl.style.color = 'var(--red)';
+    statusEl.style.display = 'inline';
+    setTimeout(() => statusEl.style.display = 'none', 3000);
+  }
+}
+
+function renderStorageInfo() {
+  const raw = localStorage.getItem(STORAGE_KEY) || '';
+  const kb = (raw.length / 1024).toFixed(1);
+  document.getElementById('storage-info').innerHTML = `
+    <div class="stat-row"><span class="stat-name">Сделок</span><span class="stat-val">${state.trades.length}</span></div>
+    <div class="stat-row"><span class="stat-name">Заметок</span><span class="stat-val">${state.notes.length}</span></div>
+    <div class="stat-row"><span class="stat-name">Размер данных</span><span class="stat-val">${kb} KB</span></div>
+    <div class="stat-row"><span class="stat-name">Хранилище</span><span class="stat-val">localStorage</span></div>
+  `;
+}
+
+// ── EMOTION ──────────────────────────────────────────────────────────────────
+function selectEmotion(btn) {
+  document.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('f-emotion').value = btn.dataset.emotion;
+}
+
+// ── CHECKLIST ─────────────────────────────────────────────────────────────────
+document.addEventListener('change', function(e) {
+  if(e.target.classList.contains('cl-check')) updateChecklist();
+});
+
+function updateChecklist() {
+  const checks = document.querySelectorAll('.cl-check');
+  const blocked = document.getElementById('checklist-blocked');
+  if(!blocked) return;
+  const allChecked = Array.from(checks).every(c => c.checked);
+  blocked.style.display = allChecked ? 'none' : 'block';
+  checks.forEach(c => {
+    c.closest('.checklist-item').classList.toggle('checked', c.checked);
+  });
+}
+
+// ── RISK SETTINGS ─────────────────────────────────────────────────────────────
+const RISK_KEY = 'tradelog_risk_v1';
+let riskSettings = { deposit: 0, riskPct: 1, dayLimit: 0 };
+
+function loadRiskSettings() {
+  try {
+    const r = localStorage.getItem(RISK_KEY);
+    if(r) riskSettings = JSON.parse(r);
+    const d = document.getElementById('p-deposit');
+    const p = document.getElementById('p-riskpct');
+    const l = document.getElementById('p-daylimit');
+    if(d) d.value = riskSettings.deposit || '';
+    if(p) p.value = riskSettings.riskPct || '';
+    if(l) l.value = riskSettings.dayLimit || '';
+  } catch(e) {}
+}
+
+function saveRiskSettings() {
+  riskSettings.deposit  = parseFloat(document.getElementById('p-deposit').value) || 0;
+  riskSettings.riskPct  = parseFloat(document.getElementById('p-riskpct').value) || 1;
+  riskSettings.dayLimit = parseFloat(document.getElementById('p-daylimit').value) || 0;
+  localStorage.setItem(RISK_KEY, JSON.stringify(riskSettings));
+  updateRiskPanel();
+  checkDailyLimit();
+}
+
+function updateRiskPanel() {
+  const panel = document.getElementById('risk-panel');
+  if(!panel) return;
+  const deposit = riskSettings.deposit;
+  const riskPct = riskSettings.riskPct;
+  if(!deposit) { panel.style.display = 'none'; return; }
+  const maxRisk = deposit * riskPct / 100;
+  const sl = parseFloat(document.getElementById('f-sl').value);
+  const entry = parseFloat(document.getElementById('f-entry').value);
+  const dir = document.getElementById('f-dir').value;
+  const { slPrice } = resolveSlTp(entry, sl || null, null, dir);
+  let recVol = '—';
+  if(entry && slPrice) {
+    const riskPerUnit = Math.abs(entry - slPrice);
+    if(riskPerUnit > 0) recVol = '$' + (maxRisk / riskPerUnit * entry).toFixed(0);
+  }
+  panel.style.display = 'flex';
+  document.getElementById('rp-deposit').textContent = '$' + deposit.toLocaleString('ru-RU');
+  document.getElementById('rp-riskpct').textContent = riskPct + '% = $' + maxRisk.toFixed(0);
+  document.getElementById('rp-recvol').textContent = recVol;
+  const vol = parseFloat(document.getElementById('f-volume').value) || 0;
+  const warn = document.getElementById('rp-warn');
+  if(vol && entry && slPrice) {
+    const actualRisk = Math.abs(entry - slPrice) * (vol / entry);
+    const actualPct = (actualRisk / deposit * 100).toFixed(1);
+    if(actualRisk > maxRisk * 1.2) {
+      warn.innerHTML = '<span class="warn">⚠ Риск ' + actualPct + '% — превышает лимит!</span>';
+    } else {
+      warn.innerHTML = '<span class="ok">✓ Риск ' + actualPct + '% — в норме</span>';
+    }
+  } else { warn.innerHTML = ''; }
+}
+
+function checkDailyLimit() {
+  const alert = document.getElementById('daily-loss-alert');
+  if(!alert) return;
+  if(!riskSettings.dayLimit) { alert.style.display = 'none'; return; }
+  const todayPnl = state.trades
+    .filter(t => t.date === today() && t.exit)
+    .reduce((s, t) => s + (calcPnl(t) || 0), 0);
+  alert.style.display = (todayPnl <= -Math.abs(riskSettings.dayLimit)) ? 'block' : 'none';
+}
+
+// ── DAY PLAN ──────────────────────────────────────────────────────────────────
+const PLAN_KEY = 'tradelog_plan_v1';
+
+function saveDayPlan() {
+  const plan = {
+    date: today(),
+    instruments: document.getElementById('p-instruments').value,
+    levels: document.getElementById('p-levels').value,
+    news: document.getElementById('p-news').value,
+    tradeYes: document.getElementById('p-trade-yes').value,
+    tradeNo: document.getElementById('p-trade-no').value,
+    goal: document.getElementById('p-goal').value,
+  };
+  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+  const btn = document.querySelector('[onclick="saveDayPlan()"]');
+  if(btn) { btn.innerHTML = '<i class="ti ti-check"></i> Сохранено!'; setTimeout(() => btn.innerHTML = '<i class="ti ti-check"></i> Сохранить план', 1500); }
+}
+
+function loadDayPlan() {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY);
+    if(!raw) return;
+    const plan = JSON.parse(raw);
+    ['instruments','levels','news','tradeYes','tradeNo','goal'].forEach(k => {
+      const el = document.getElementById('p-' + k.replace(/([A-Z])/g, '-$1').toLowerCase());
+      if(el && plan[k]) el.value = plan[k];
+    });
+  } catch(e) {}
+}
+
+function renderPlanPage() {
+  document.getElementById('plan-date-label').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' });
+  loadRiskSettings();
+  loadDayPlan();
+  checkDailyLimit();
+
+  // Today stats
+  const todayStr = today();
+  const todayTrades = state.trades.filter(t => t.date === todayStr);
+  const todayPnl = todayTrades.reduce((s,t) => s+(calcPnl(t)||0), 0);
+  const todayClosed = todayTrades.filter(t => t.exit);
+  const todayWins = todayClosed.filter(t => calcPnl(t) > 0);
+  const goal = parseFloat(document.getElementById('p-goal').value) || 0;
+  const goalPct = goal ? Math.min(100, Math.round(todayPnl / goal * 100)) : 0;
+
+  document.getElementById('today-stats').innerHTML = [
+    ['P&L сегодня', (todayPnl>=0?'+':'')+'$'+todayPnl.toFixed(2), todayPnl>=0?'var(--green)':'var(--red)'],
+    ['Сделок сегодня', todayTrades.length, 'var(--text)'],
+    ['Win rate сегодня', todayClosed.length ? Math.round(todayWins.length/todayClosed.length*100)+'%' : '—', 'var(--text)'],
+    ['Цель выполнена', goal ? goalPct+'%' : '—', goalPct>=100?'var(--green)':'var(--amber)'],
+  ].map(([l,v,c]) => `<div class="metric-card"><div class="metric-label">${l}</div><div class="metric-value" style="font-size:20px;color:${c};">${v}</div></div>`).join('');
+}
+
+// ── PSYCHOLOGY PAGE ───────────────────────────────────────────────────────────
+function renderPsychPage() {
+  renderStreak();
+  renderEmotionStats();
+  renderExpectancy();
+  renderDrawdown();
+  renderHourChart();
+  renderDuration();
+}
+
+function renderStreak() {
+  const closed = [...state.trades].filter(t => t.exit).sort((a,b) => a.date.localeCompare(b.date));
+  if(!closed.length) { document.getElementById('streak-badge-wrap').innerHTML = '<span class="streak-badge streak-neu">Нет данных</span>'; return; }
+  let streak = 1, type = calcPnl(closed[closed.length-1]) > 0 ? 'win' : 'loss';
+  for(let i = closed.length-2; i >= 0; i--) {
+    const cur = calcPnl(closed[i]) > 0 ? 'win' : 'loss';
+    if(cur === type) streak++; else break;
+  }
+  const cls = type === 'win' ? 'streak-win' : 'streak-loss';
+  const icon = type === 'win' ? '🔥' : '❄️';
+  const label = type === 'win' ? 'победных подряд' : 'убыточных подряд';
+  document.getElementById('streak-badge-wrap').innerHTML =
+    `<span class="streak-badge ${cls}">${icon} ${streak} ${label}</span>`;
+  let advice = '';
+  if(type === 'loss' && streak >= 3) advice = '⚠️ 3+ убытка подряд — рекомендуется сделать паузу, пересмотреть сетапы.';
+  else if(type === 'win' && streak >= 5) advice = '🎯 Отличная серия! Следите за самоуверенностью — не увеличивайте риск.';
+  else if(type === 'loss' && streak === 2) advice = 'Два убытка подряд — повышенная осторожность при следующем входе.';
+  else if(type === 'win') advice = 'Хорошая серия. Придерживайтесь системы.';
+  document.getElementById('streak-advice').textContent = advice;
+}
+
+function renderEmotionStats() {
+  const closed = state.trades.filter(t => t.exit && t.emotion);
+  const el = document.getElementById('emotion-stats');
+  if(!closed.length) { el.innerHTML = '<div style="color:var(--text3);font-size:13px;">Данных пока нет — начните отмечать эмоции при входе в сделку.</div>'; return; }
+  const map = {};
+  closed.forEach(t => {
+    if(!map[t.emotion]) map[t.emotion] = { total:0, wins:0, pnl:0 };
+    map[t.emotion].total++;
+    const p = calcPnl(t);
+    if(p > 0) map[t.emotion].wins++;
+    map[t.emotion].pnl += p;
+  });
+  el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;">' +
+    Object.entries(map).sort((a,b) => b[1].pnl - a[1].pnl).map(([emo, v]) => {
+      const wr = Math.round(v.wins/v.total*100);
+      const pnl = v.pnl;
+      return `<div class="modal-field">
+        <div class="modal-field-label">${emo}</div>
+        <div class="modal-field-value ${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}$${pnl.toFixed(0)}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--font-mono);">WR ${wr}% · ${v.total} сделок</div>
+      </div>`;
+    }).join('') + '</div>';
+}
+
+function renderExpectancy() {
+  const closed = state.trades.filter(t => t.exit);
+  const wins = closed.filter(t => calcPnl(t) > 0);
+  const losses = closed.filter(t => calcPnl(t) < 0);
+  if(!closed.length) { document.getElementById('exp-value').textContent = '—'; return; }
+  const wr = wins.length / closed.length;
+  const lr = losses.length / closed.length;
+  const avgWin = wins.length ? wins.reduce((s,t)=>s+calcPnl(t),0)/wins.length : 0;
+  const avgLoss = losses.length ? Math.abs(losses.reduce((s,t)=>s+calcPnl(t),0)/losses.length) : 0;
+  const exp = wr * avgWin - lr * avgLoss;
+  const el = document.getElementById('exp-value');
+  el.textContent = (exp>=0?'+':'')+'$'+exp.toFixed(2);
+  el.className = 'expect-value ' + (exp>=0?'pnl-pos':'pnl-neg');
+  document.getElementById('exp-formula').innerHTML =
+    `Win%: <strong>${(wr*100).toFixed(0)}%</strong> × Avg Win: <strong>$${avgWin.toFixed(0)}</strong><br>` +
+    `Loss%: <strong>${(lr*100).toFixed(0)}%</strong> × Avg Loss: <strong>$${avgLoss.toFixed(0)}</strong>`;
+}
+
+function renderDrawdown() {
+  const sorted = [...state.trades].filter(t=>t.exit).sort((a,b)=>a.date.localeCompare(b.date));
+  let peak = 0, cum = 0, maxDD = 0, curDD = 0;
+  sorted.forEach(t => {
+    cum += calcPnl(t) || 0;
+    if(cum > peak) { peak = cum; curDD = 0; }
+    else { curDD = peak - cum; if(curDD > maxDD) maxDD = curDD; }
+  });
+  const el = document.getElementById('drawdown-stats');
+  el.innerHTML = [
+    ['Макс. просадка $', '-$'+maxDD.toFixed(2), 'var(--red)'],
+    ['Макс. просадка %', peak > 0 ? '-'+(maxDD/peak*100).toFixed(1)+'%' : '—', 'var(--red)'],
+    ['Текущая просадка', curDD > 0 ? '-$'+curDD.toFixed(2) : '✓ На пике', curDD>0?'var(--red)':'var(--green)'],
+  ].map(([l,v,c]) => `<div class="modal-field"><div class="modal-field-label">${l}</div><div class="modal-field-value" style="color:${c};">${v}</div></div>`).join('');
+}
+
+function renderHourChart() {
+  const sums = new Array(24).fill(0);
+  const counts = new Array(24).fill(0);
+  state.trades.filter(t=>t.exit).forEach(t => {
+    const hr = parseInt((t.time||'09:00').split(':')[0]) || 9;
+    sums[hr] += calcPnl(t)||0;
+    counts[hr]++;
+  });
+  const maxAbs = Math.max(...sums.map(Math.abs), 1);
+  const chartEl = document.getElementById('hour-chart');
+  const labelsEl = document.getElementById('hour-labels');
+  const hours = Array.from({length:24},(_,i)=>i);
+  chartEl.innerHTML = hours.map(h => {
+    const v = sums[h]; const pct = Math.abs(v)/maxAbs*100;
+    const bg = counts[h]===0 ? 'var(--bg3)' : v>=0?`rgba(46,204,138,${0.2+pct/100*0.8})`:`rgba(224,90,58,${0.2+pct/100*0.8})`;
+    const title = counts[h] ? h+'h: '+(v>=0?'+':'')+'$'+v.toFixed(0)+' ('+counts[h]+' сд.)' : h+'h: нет сделок';
+    return `<div class="hour-cell" style="background:${bg};" title="${title}">${counts[h]||''}</div>`;
+  }).join('');
+  labelsEl.innerHTML = hours.map(h =>
+    `<div style="flex:1;min-width:32px;text-align:center;font-size:9px;font-family:var(--font-mono);color:var(--text3);">${h}</div>`
+  ).join('');
+}
+
+function renderDuration() {
+  const calc = trades => {
+    const withDur = trades.filter(t => t.exit && t.timeClose && t.time);
+    if(!withDur.length) return '—';
+    const avg = withDur.reduce((s,t) => {
+      const [h1,m1] = (t.time||'0:0').split(':').map(Number);
+      const [h2,m2] = (t.timeClose||'0:0').split(':').map(Number);
+      return s + Math.abs((h2*60+m2)-(h1*60+m1));
+    },0) / withDur.length;
+    return avg < 60 ? Math.round(avg)+'м' : (avg/60).toFixed(1)+'ч';
+  };
+  const closed = state.trades.filter(t=>t.exit);
+  const wins = closed.filter(t=>calcPnl(t)>0);
+  const losses = closed.filter(t=>calcPnl(t)<0);
+  document.getElementById('duration-stats').innerHTML = [
+    ['Все сделки', calc(closed)],
+    ['Прибыльные', calc(wins)],
+    ['Убыточные', calc(losses)],
+  ].map(([l,v]) => `<div class="modal-field"><div class="modal-field-label">${l}</div><div class="modal-field-value">${v}</div></div>`).join('');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+// INIT
+load();
+
+// Seed demo trades if empty
+if(state.trades.length === 0 && state.notes.length === 0) {
+  const now = new Date();
+  function daysAgo(n) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0,10);
+  }
+
+  state.trades = [
+    { id: 1, sym:'AAPL', dir:'Long', date:daysAgo(28), entry:182.50, exit:191.30, volume:5000, qty:5000/182.50, comm:2.50, sl:178.00, tp:194.00, strat:'Моментум', market:'NASDAQ', reason:'Пробой сопротивления на дневном ТФ. RSI выходит из зоны перепроданности. Сильный отчёт на прошлой неделе.', note:'Вышел чуть раньше цели, испугался коррекции. Надо держать по плану.', tags:['тренд','пробой','акции'] },
+    { id: 2, sym:'BTC',  dir:'Long', date:daysAgo(25), entry:67200, exit:71500, volume:3000, qty:3000/67200, comm:4.80, sl:65000, tp:72000, strat:'Пробой', market:'Binance', reason:'Пробой исторического максимума. Объём подтверждает движение. Новостной фон позитивный.', note:'Идеальная сделка. Вошёл по плану, держал до цели, вышел вовремя.', tags:['крипто','пробой','лучшая-сделка'] },
+    { id: 3, sym:'TSLA', dir:'Short', date:daysAgo(22), entry:248.00, exit:231.50, volume:4000, qty:4000/248.00, comm:3.20, sl:255.00, tp:230.00, strat:'Откат', market:'NASDAQ', reason:'Отскок к зоне сопротивления после сильного падения. Медвежья дивергенция на RSI.', note:'Всё по плану. Терпеливо ждал подтверждения.', tags:['шорт','откат','дивергенция'] },
+    { id: 4, sym:'EURUSD', dir:'Long', date:daysAgo(20), entry:1.0842, exit:1.0791, volume:2000, qty:2000/1.0842, comm:1.50, sl:1.0800, tp:1.0920, strat:'Пробой', market:'Forex', reason:'Пробой зоны консолидации вверх. Ожидал продолжения тренда.', note:'Стоп сработал — цена вернулась в диапазон. Ложный пробой. Надо ждать закрытия свечи.', tags:['форекс','ложный-пробой','ошибка'] },
+    { id: 5, sym:'SBER',  dir:'Long', date:daysAgo(18), entry:287.40, exit:301.20, volume:8700, qty:8700/287.40, comm:5.00, sl:281.00, tp:305.00, strat:'Свинг', market:'MOEX', reason:'Отскок от сильного уровня поддержки. Формируется разворотный паттерн.', note:'Хорошая сделка. Добавился на откате, что увеличило позицию.', tags:['акции','свинг','поддержка'] },
+    { id: 6, sym:'ETH',   dir:'Short', date:daysAgo(15), entry:3420, exit:3180, volume:2500, qty:2500/3420, comm:3.60, sl:3500, tp:3100, strat:'Паттерн', market:'Binance', reason:'Паттерн двойная вершина на 4H. Объём на второй вершине ниже первой.', note:'Классический паттерн, сработал чисто. Буду отрабатывать его чаще.', tags:['крипто','паттерн','двойная-вершина'] },
+    { id: 7, sym:'NVDA',  dir:'Long', date:daysAgo(12), entry:875.00, exit:842.30, volume:6000, qty:6000/875.00, comm:4.00, sl:855.00, tp:920.00, strat:'Моментум', market:'NASDAQ', reason:'Моментум после выхода позитивной новости по AI-сектору.', note:'Вошёл эмоционально после новости, без ожидания отката. Стоп сработал. Надо контролировать FOMO.', tags:['акции','FOMO','ошибка','эмоции'] },
+    { id: 8, sym:'BTC',   dir:'Long', date:daysAgo(10), entry:69800, exit:74200, volume:5000, qty:5000/69800, comm:6.00, sl:68000, tp:75000, strat:'Свинг', market:'Binance', reason:'Откат к зоне поддержки в рамках восходящего тренда. Хорошее соотношение R:R.', note:'Отличная сделка. Держал позицию несмотря на волатильность внутри дня.', tags:['крипто','свинг','тренд'] },
+    { id: 9, sym:'GAZP',  dir:'Long', date:daysAgo(8),  entry:162.50, exit:158.80, volume:3200, qty:3200/162.50, comm:2.00, sl:159.00, tp:172.00, strat:'Откат', market:'MOEX', reason:'Коррекция к уровню поддержки. Ожидал отскок.', note:'Стоп сработал. Уровень не удержался, был пробой. Переоценил силу поддержки.', tags:['акции','стоп','ошибка'] },
+    { id:10, sym:'AAPL',  dir:'Long', date:daysAgo(5),  entry:195.20, exit:204.80, volume:7500, qty:7500/195.20, comm:3.50, sl:191.00, tp:205.00, strat:'Пробой', market:'NASDAQ', reason:'Пробой нового максимума после консолидации. Сильный импульс.', note:'Одна из лучших сделок. Вошёл точно, вышел у цели.', tags:['акции','пробой','лучшая-сделка'] },
+    { id:11, sym:'SOL',   dir:'Long', date:daysAgo(3),  entry:178.50, exit:null,   volume:1800, qty:1800/178.50, comm:2.20, sl:170.00, tp:195.00, strat:'Моментум', market:'Binance', reason:'Прорыв уровня сопротивления с объёмом. Открыта позиция.', note:'', tags:['крипто','открытая'] },
+    { id:12, sym:'TSLA',  dir:'Long', date:daysAgo(1),  entry:235.60, exit:null,   volume:4200, qty:4200/235.60, comm:3.00, sl:228.00, tp:250.00, strat:'Свинг', market:'NASDAQ', reason:'Отскок от поддержки на дневном ТФ. Жду движения к сопротивлению.', note:'', tags:['акции','открытая','свинг'] },
+  ];
+
+  state.notes = [
+    { id:101, date:daysAgo(28), mood:'😎 Уверен', market:'Рынок в восходящем тренде. SP500 обновил хай. Технологический сектор лидирует. Ключевые уровни: AAPL 180-195, BTC 65000-72000. Жду коррекций для входа в лонг.', lesson:'Хорошо отработал пробой AAPL. Нужно больше доверять своему анализу и не выходить раньше времени.', tags:['дисциплина','анализ'] },
+    { id:102, date:daysAgo(20), mood:'😰 Тревожен', market:'EURUSD пробил поддержку, рынок нервничает. ФРС намекает на паузу в снижении ставок. Осторожность в форексе.', lesson:'Поймал ложный пробой на EURUSD. Главный урок: ждать закрытия дневной свечи перед входом. Не торопиться.', tags:['форекс','ложный-пробой','урок'] },
+    { id:103, date:daysAgo(12), mood:'🔥 FOMO', market:'NVDA взлетела на новостях об AI-контрактах. Весь рынок в эйфории. Крипта растёт вместе с акциями.', lesson:'Вошёл по NVDA без плана из-за FOMO — получил стоп. Золотое правило: нет сетапа — нет сделки. FOMO — злейший враг трейдера.', tags:['FOMO','эмоции','дисциплина','ошибка'] },
+    { id:104, date:daysAgo(5), mood:'😎 Уверен', market:'Рынок продолжает рост. AAPL и BTC на новых максимумах. Позитивный фон — сезон отчётностей в разгаре, большинство компаний бьют прогнозы.', lesson:'Отличная неделя! 3 прибыльные сделки из 3. Придерживался плана, не нарушал риск-менеджмент. Нужно сохранять этот настрой.', tags:['лучшая-неделя','дисциплина','план'] },
+  ];
+
+  save();
+}
+
+initDates();
+updateDashboard();
+</script>
+</body>
+</html>
